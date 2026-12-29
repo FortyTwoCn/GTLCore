@@ -60,7 +60,8 @@ public abstract class CraftConfirmScreenMixin extends AEBaseScreen<CraftConfirmM
                                                   Component title, ScreenStyle style, CallbackInfo ci) {
         gtlcore$craftingRing = addToLeftToolbar(new CraftingRingButton(() -> switchToScreen(new CraftingRingScreen((CraftConfirmScreen) (Object) this))));
         gtlcore$craftingRing.visible = gtlcore$craftingRing.active = false;
-        if (LDLib.isJeiLoaded()) {
+        // A third-party CraftConfirmScreen subclass can supply its own layout and bookmark button.
+        if (LDLib.isJeiLoaded() && CraftConfirmScreen.class.equals(getClass())) {
             this.gtlcore$favoriteMissing = this.widgets.addButton(
                     GTLCORE$FAVORITE_MISSING_WIDGET_ID,
                     Component.translatable("gui.gtlcore.ae.favorite_missing"),
