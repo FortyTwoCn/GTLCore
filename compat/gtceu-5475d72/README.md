@@ -8,3 +8,7 @@
 - `resources/gtlcore.mixin.json` 随适配包替换原有 Mixin 清单。AE2WTLib 依赖范围包含 19.6.x。
 
 需要配套的 GTMThings 运行时桥接类。联机前请在服务端和客户端同时更新并验证数据包兼容性。
+
+## 独立服务端修复
+
+[sidefix.1 构建和验证说明](sidefix/README.md)。本版本将五个界面 Mixin 移至客户端。要复现旧版发行文件及其校验值，仍应检出原有的兼容分支。不要把本分支的新版清单与旧的输出摘要混用。
