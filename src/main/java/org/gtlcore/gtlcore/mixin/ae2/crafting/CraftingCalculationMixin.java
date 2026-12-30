@@ -31,6 +31,7 @@ import appeng.crafting.execution.InputTemplate;
 import appeng.crafting.inv.CraftingSimulationState;
 import appeng.crafting.inv.ICraftingInventory;
 import appeng.crafting.inv.NetworkCraftingSimulationState;
+import appeng.hooks.ticking.TickHandler;
 import com.google.common.base.Stopwatch;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.At;
@@ -42,7 +43,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.*;
 import java.util.function.Supplier;
 
-@Mixin(CraftingCalculation.class)
+@Mixin(value = CraftingCalculation.class, priority = 900)
 public abstract class CraftingCalculationMixin implements ICraftingCalculation {
 
     @Unique
@@ -129,9 +130,17 @@ public abstract class CraftingCalculationMixin implements ICraftingCalculation {
                             ((IMaxFastNetworkInventoryFingerprint) this.networkInv)
                                     .gtlcore$getMaxFastInventoryFingerprint(this.level.registryAccess()));
                 }
-                plan = gTLCore$computeMaxFastPlan();
-            } else {
+            }
+
+            // Thunderbolt wraps the direct computePlan call in run, including for MAX_FAST.
+            TickHandler.instance().registerCraftingSimulation(this.level, (CraftingCalculation) (Object) this);
+            long startedNanos = this.gTLCore$maxFastMetrics == null ? 0L : System.nanoTime();
+            try {
                 plan = this.computePlan();
+            } finally {
+                if (this.gTLCore$maxFastMetrics != null) {
+                    this.gTLCore$maxFastMetrics.recordCalculationNanos(System.nanoTime() - startedNanos);
+                }
             }
             this.logCraftingJob(plan);
             return plan;
@@ -144,8 +153,8 @@ public abstract class CraftingCalculationMixin implements ICraftingCalculation {
             throw error;
         } finally {
             if (this.gTLCore$maxFastMetrics != null) {
-                this.gTLCore$maxFastMetrics.abortActiveAttempt();
                 try {
+                    this.gTLCore$maxFastMetrics.abortActiveAttempt();
                     this.gTLCore$maxFastMetrics.logSummary(
                             this.output,
                             this.requestedAmount,
@@ -162,16 +171,6 @@ public abstract class CraftingCalculationMixin implements ICraftingCalculation {
                 }
             }
             this.finish();
-        }
-    }
-
-    @Unique
-    private ICraftingPlan gTLCore$computeMaxFastPlan() throws InterruptedException {
-        long startedNanos = System.nanoTime();
-        try {
-            return this.computePlan();
-        } finally {
-            this.gTLCore$maxFastMetrics.recordCalculationNanos(System.nanoTime() - startedNanos);
         }
     }
 
@@ -198,11 +197,17 @@ public abstract class CraftingCalculationMixin implements ICraftingCalculation {
      */
     @Overwrite(remap = false)
     public boolean simulateFor(int micros) {
-        // GTLCore advances the calculation asynchronously; the AE2 time-slice handshake
-        // is intentionally not used here. Read the completion flag under the same
-        // monitor used by finish(), so the server tick observes the worker's result.
         synchronized (this.monitor) {
-            return !this.done;
+            if (this.done) {
+                return false;
+            }
+            // Thunderbolt yields by clearing running and waiting on AE2's monitor.
+            // Resume it on a level tick without making the server wait for the worker.
+            if (!this.running) {
+                this.running = true;
+                this.monitor.notifyAll();
+            }
+            return true;
         }
     }
 

@@ -38,6 +38,7 @@ run/
 /.github/workflows/
 /src/test/**
 !/src/test/**/
+!/src/test/java/org/gtlcore/gtlcore/mixin/ae2/crafting/CraftingCalculationMixinTest.java
 !/src/test/java/org/gtlcore/gtlcore/mixin/ae2/gui/StyleManagerRoutingTest.java
 !/src/test/java/org/gtlcore/gtlcore/api/pattern/FixedPatternLayoutTest.java
 !/src/test/java/org/gtlcore/gtlcore/api/pattern/PatternLayoutSearchTest.java
