@@ -107,7 +107,18 @@ public abstract class CraftingCPUScreenMixin<T extends AEBaseMenu> extends net.m
         this.gtlcore$suspendButton.setMessage(Component.translatable(suspended ?
                 "gui.gtlcore.crafting_resume" :
                 "gui.gtlcore.crafting_suspend"));
-        this.gtlcore$suspendButton.visible = suspensionMenu.gtlcore$isJobSuspensionAvailable();
-        this.gtlcore$suspendButton.active = this.gtlcore$suspendButton.visible;
+        // AE2 19.2.20 adds its own button. Other CPU providers (e.g. AE2LT)
+        // use its native action when this menu has no GTLCore suspension target.
+        gtlcore$syncSuspendButtons(this.gtlcore$suspendButton, screenWidgets.get("suspend"),
+                suspensionMenu.gtlcore$isJobSuspensionAvailable());
+    }
+
+    @Unique
+    private static void gtlcore$syncSuspendButtons(AbstractWidget custom, AbstractWidget nativeButton, boolean available) {
+        custom.visible = available;
+        custom.active = available;
+        if (nativeButton != null) {
+            nativeButton.visible = !available;
+        }
     }
 }

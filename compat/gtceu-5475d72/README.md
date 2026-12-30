@@ -20,3 +20,7 @@
 ## AE2 与 Thunderbolt V2 合成修复
 
 [sidefix.3 的源码构建和验证说明](craftingfix/README.md)。在 sidefix.2 的基础上恢复 MAX_FAST 的算法选择入口和异步计算的逐刻唤醒。
+
+## AE2 合成 CPU 菜单修复
+
+[sidefix.4 的源码构建和验证说明](cpufix/README.md)。在 sidefix.3 的基础上修复 AE2 19.2.20 的暂停操作重名和按钮重叠，统一普通任务的暂停状态。客户端和服务端需同步更新。
